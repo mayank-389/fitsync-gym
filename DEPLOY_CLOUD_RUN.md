@@ -97,5 +97,5 @@ Current app values provided:
 
 - Keep `SEED_DATABASE=false` in production so demo users are not created.
 - Set `CORS_ORIGINS` to your real frontend origin, not `*`.
-- Google sign-in will work only when the client IDs in the frontend and backend match your Google Cloud project.
+- Google sign-in will work only when the client IDs in the frontend and backend match your Google Cloud project exactly. If you recreate a web client, update both `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `GOOGLE_CLIENT_IDS`.
 - If AI is enabled, keep `GEMINI_API_KEY` only in Secret Manager, not in tracked files.

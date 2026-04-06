@@ -12,6 +12,8 @@ type User = {
   [key: string]: any;
 };
 
+const USER_SNAPSHOT_KEY = 'user_snapshot';
+
 type AuthCtx = {
   user: User | null;
   loading: boolean;
@@ -29,28 +31,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => { checkAuth(); }, []);
+  const persistUser = useCallback(async (nextUser: User | null) => {
+    setUser(nextUser);
+    if (nextUser) {
+      await AsyncStorage.setItem(USER_SNAPSHOT_KEY, JSON.stringify(nextUser));
+    } else {
+      await AsyncStorage.removeItem(USER_SNAPSHOT_KEY);
+    }
+  }, []);
 
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
     try {
-      const token = await AsyncStorage.getItem('access_token');
+      const [token, snapshot] = await Promise.all([
+        AsyncStorage.getItem('access_token'),
+        AsyncStorage.getItem(USER_SNAPSHOT_KEY),
+      ]);
+
+      if (!token) {
+        await persistUser(null);
+        return;
+      }
+
+      await api.setToken(token);
+
+      if (snapshot) {
+        try {
+          const cachedUser = JSON.parse(snapshot);
+          if (cachedUser?.user_id && cachedUser?.role) {
+            setUser(cachedUser);
+            setLoading(false);
+          }
+        } catch {}
+      }
+
       if (token) {
-        await api.setToken(token);
         const u = await api.get('/api/auth/me');
-        setUser(u);
+        await persistUser(u);
       }
     } catch {
       await api.clearToken();
+      await persistUser(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [persistUser]);
+
+  useEffect(() => { checkAuth(); }, [checkAuth]);
 
   const login = async (email: string, password: string) => {
     const res = await api.post('/api/auth/login', { email, password });
     await api.setToken(res.access_token);
     await AsyncStorage.setItem('refresh_token', res.refresh_token);
-    setUser(res.user);
+    await persistUser(res.user);
     return res.user;
   };
 
@@ -58,7 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await api.post('/api/auth/register', { email, password, name, phone, role });
     await api.setToken(res.access_token);
     await AsyncStorage.setItem('refresh_token', res.refresh_token);
-    setUser(res.user);
+    await persistUser(res.user);
     return res.user;
   };
 
@@ -66,22 +98,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await api.post('/api/auth/google-session', { id_token: idToken });
     await api.setToken(res.access_token);
     await AsyncStorage.setItem('refresh_token', res.refresh_token);
-    setUser(res.user);
+    await persistUser(res.user);
     return res.user;
   };
 
   const logout = async () => {
     try { await api.post('/api/auth/logout'); } catch {}
     await api.clearToken();
-    setUser(null);
+    await persistUser(null);
   };
 
   const refreshUser = useCallback(async () => {
     try {
       const u = await api.get('/api/auth/me');
-      setUser(u);
+      await persistUser(u);
     } catch {}
-  }, []);
+  }, [persistUser]);
 
   return (
     <AuthContext.Provider value={{ user, loading, login, register, googleAuth, logout, refreshUser }}>

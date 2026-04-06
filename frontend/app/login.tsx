@@ -6,15 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { C } from '../src/utils/colors';
 import { PrimaryButton } from '../src/components/ui';
-import * as AuthSession from 'expo-auth-session';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-const GOOGLE_ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
-const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+const GOOGLE_WEB_CLIENT_ID = (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '').trim();
+const GOOGLE_ANDROID_CLIENT_ID = (process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '').trim();
+const GOOGLE_IOS_CLIENT_ID = (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '').trim();
 const APP_SCHEME = process.env.EXPO_PUBLIC_APP_SCHEME || 'frontend';
 
 export default function Login() {
@@ -27,12 +26,12 @@ export default function Login() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const googleConfigured = Boolean(GOOGLE_WEB_CLIENT_ID || GOOGLE_ANDROID_CLIENT_ID || GOOGLE_IOS_CLIENT_ID);
-  const [request, response, promptAsync] = Google.useAuthRequest(
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest(
     {
+      clientId: GOOGLE_WEB_CLIENT_ID || undefined,
       webClientId: GOOGLE_WEB_CLIENT_ID,
       androidClientId: GOOGLE_ANDROID_CLIENT_ID,
       iosClientId: GOOGLE_IOS_CLIENT_ID,
-      responseType: AuthSession.ResponseType.IdToken,
       scopes: ['openid', 'profile', 'email'],
       selectAccount: true,
     },
@@ -142,7 +141,7 @@ export default function Login() {
             Google sign-in uses your own Google OAuth client IDs from app environment variables.
           </Text>
           <View style={styles.switchRow}>
-            <Text style={styles.switchText}>Don't have an account? </Text>
+            <Text style={styles.switchText}>Do not have an account? </Text>
             <TouchableOpacity testID="login-register-link" onPress={() => router.push({ pathname: '/register', params: { role } })}>
               <Text style={styles.switchLink}>Sign Up</Text>
             </TouchableOpacity>

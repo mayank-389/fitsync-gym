@@ -21,6 +21,7 @@ class ApiClient {
     this.token = null;
     await AsyncStorage.removeItem('access_token');
     await AsyncStorage.removeItem('refresh_token');
+    await AsyncStorage.removeItem('user_snapshot');
   }
 
   async request(path: string, options: RequestInit = {}): Promise<any> {
@@ -31,19 +32,38 @@ class ApiClient {
     };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
-    if (res.status === 401) {
-      await this.clearToken();
-      throw new Error('Unauthorized');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+
+    try {
+      const res = await fetch(`${BASE_URL}${path}`, { ...options, headers, signal: controller.signal });
+      if (res.status === 401) {
+        const err = await res.json().catch(() => ({}));
+        await this.clearToken();
+        const detail = err.detail;
+        if (typeof detail === 'string') throw new Error(detail);
+        if (Array.isArray(detail)) throw new Error(detail.map((e: any) => e.msg || JSON.stringify(e)).join(' '));
+        throw new Error('Unauthorized');
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const detail = err.detail;
+        if (typeof detail === 'string') throw new Error(detail);
+        if (Array.isArray(detail)) throw new Error(detail.map((e: any) => e.msg || JSON.stringify(e)).join(' '));
+        throw new Error(`Error ${res.status}`);
+      }
+      return res.json();
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        throw new Error('Request timed out. If Render is waking up, wait a moment and try again.');
+      }
+      if (error instanceof TypeError) {
+        throw new Error('Cannot reach the backend. Check EXPO_PUBLIC_BACKEND_URL and CORS_ORIGINS for this origin.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
     }
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      const detail = err.detail;
-      if (typeof detail === 'string') throw new Error(detail);
-      if (Array.isArray(detail)) throw new Error(detail.map((e: any) => e.msg || JSON.stringify(e)).join(' '));
-      throw new Error(`Error ${res.status}`);
-    }
-    return res.json();
   }
 
   get(path: string) { return this.request(path); }

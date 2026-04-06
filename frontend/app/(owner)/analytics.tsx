@@ -85,7 +85,7 @@ export default function OwnerAnalytics() {
               {aiLoading ? <ActivityIndicator color="#FFF" size="small" /> : <Ionicons name="send" size={16} color="#FFF" />}
             </TouchableOpacity>
           </View>
-          {aiResp ? <Text style={styles.aiResp}>{aiResp}</Text> : <Text style={styles.aiHint}>Try: "How many members are expiring this week?"</Text>}
+          {aiResp ? <Text style={styles.aiResp}>{aiResp}</Text> : <Text style={styles.aiHint}>Try asking how many members are expiring this week.</Text>}
         </Card>
       </ScrollView>
     </SafeAreaView>

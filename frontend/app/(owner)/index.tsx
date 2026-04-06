@@ -68,7 +68,7 @@ export default function OwnerDashboard() {
               <KPICard testID="kpi-expired" icon="close-circle" label="Expired" value={kpis.expired_members} color={C.error} />
             </View>
             <View style={[styles.kpiRow, { marginTop: 8 }]}>
-              <KPICard testID="kpi-revenue" icon="cash" label="Revenue" value={`$${kpis.monthly_revenue}`} color={C.success} />
+              <KPICard testID="kpi-revenue" icon="cash" label="Revenue" value={`Rs ${Number(kpis.monthly_revenue || 0).toLocaleString('en-IN')}`} color={C.success} />
               <KPICard testID="kpi-live" icon="pulse" label="Live Now" value={kpis.live_crowd} color={C.secondary} />
               <KPICard testID="kpi-expiring" icon="warning" label="Expiring" value={kpis.expiring_soon} color={C.warning} />
             </View>

@@ -58,7 +58,7 @@ export default function AdminDashboard() {
             </View>
             <View style={[styles.kpiRow, { marginTop: 8 }]}>
               <KPICard testID="admin-members" icon="people" label="Members" value={stats.total_members} color={C.secondary} />
-              <KPICard testID="admin-revenue" icon="cash" label="Revenue" value={`$${stats.total_revenue}`} color={C.success} />
+              <KPICard testID="admin-revenue" icon="cash" label="Revenue" value={`Rs ${Number(stats.total_revenue || 0).toLocaleString('en-IN')}`} color={C.success} />
             </View>
           </>
         )}
